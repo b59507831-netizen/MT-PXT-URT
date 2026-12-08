@@ -531,15 +531,21 @@ const chunks=CORE.chunkItems(SH.map(s=>({t:s.o,line:scmd(s)})));
 finishPacked({chunks,boxes:new Float32Array(bl),cidx:Uint16Array.from(ci),cols,stats:{dims:mx.map(Math.ceil),nCmd:SH.length,nShapes:SH.length,skipped:0,ms:0}},2)};
 /* ---- indirme: İndirilenler klasörüne, "WD komutu(N).txt" adıyla ---- */
 const ab2b64=buf=>{const u=new Uint8Array(buf);let s='';for(let i=0;i<u.length;i+=0x8000)s+=String.fromCharCode.apply(null,u.subarray(i,i+0x8000));return btoa(s)};
+/* ---- indirme için: parçaları tek kesintisiz komut listesine birleştir (her parçanın başındaki /1 /2 ve geri-kaydırma satırları atılır) ---- */
+function joinCmds(chs){const o=[],pos=[0,0,0];
+chs.forEach((c,i)=>{let ls=c.split('\n');if(ls.length&&ls[ls.length-1]==='')ls.pop();
+if(i>0){let k=0;for(let a=0;a<3;a++)if(pos[a])k++;ls=ls.slice(2+k)}
+for(const l of ls){if(!l.length)continue;const m=/^\/shift ([xyz]) (-?\d+)$/.exec(l);if(m)pos['xyz'.indexOf(m[1])]+=+m[2];o.push(l)}});
+return o}
 async function saveOut(blob,name){const cap=window.Capacitor,pl=cap&&cap.Plugins&&cap.Plugins.SaveFile,nat=cap&&cap.isNativePlatform?cap.isNativePlatform():!!pl;
 if(pl&&nat){const r=await pl.begin({name,mime:blob.type||'application/octet-stream'}),SZ=768*1024;
 for(let o=0;o<blob.size;o+=SZ){const b=await blob.slice(o,o+SZ).arrayBuffer();await pl.write({id:r.id,data:ab2b64(b)});setP(Math.min(.99,o/blob.size),'Kaydediliyor…')}
 const f=await pl.finish({id:r.id});prg.hidden=true;return(f&&f.name)||r.name}
 const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),4000);return name}
 $('txt').onclick=()=>run($('txt'),async()=>{if(!CH.length){st.textContent='Önce bir yapı üret.';return}
-const n=await saveOut(new Blob(CH,{type:'text/plain;charset=utf-8'}),'WD komutu.txt');st.textContent='Kaydedildi: '+n+' (İndirilenler)';alert('Kaydedildi:\n'+n+'\n(İndirilenler klasörü)')});
+const n=await saveOut(new Blob([joinCmds(CH).join('\n')+'\n'],{type:'text/plain;charset=utf-8'}),'WD komutu.txt');st.textContent='Kaydedildi: '+n+' (İndirilenler)';alert('Kaydedildi:\n'+n+'\n(İndirilenler klasörü)')});
 $('pdf').onclick=()=>run($('pdf'),async()=>{if(!CH.length){st.textContent='Önce bir yapı üret.';return}if(!window.jspdf){alert('PDF kütüphanesi yüklenemedi');return}
-const ls=CH.join('').split('\n').filter(l=>l.length),LPP=256,per=LPP*200,parts=Math.ceil(ls.length/per);
+const ls=joinCmds(CH),LPP=256,per=LPP*200,parts=Math.ceil(ls.length/per);
 if(parts>3&&!confirm('Bu yapı için '+parts+' ayrı PDF dosyası oluşacak ('+ls.length+' satır). Tek dosya için .txt daha uygun. PDF\'leri yine de hazırlayayım mı?'))return;
 const names=[];
 for(let pt=0;pt<parts;pt++){const d=new window.jspdf.jsPDF({orientation:'landscape',unit:'pt',format:'a4'}),a=pt*per,b=Math.min(ls.length,a+per);let k=a,pg=0;
