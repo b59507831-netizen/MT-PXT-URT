@@ -32,7 +32,7 @@ table{width:100%;border-collapse:collapse}td{border-bottom:1px solid var(--bd);p
 button.pk{background:var(--card);color:var(--fg);border:1px solid var(--bd);max-width:210px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 progress{height:10px}
 </style></head><body>
-<h1>WorldEdit Araç Kutusu 3 <small style="font-size:12px;opacity:.7">sürüm 9 · blok listesi güncel</small></h1>
+<h1>WorldEdit Araç Kutusu 3 <small style="font-size:12px;opacity:.7">sürüm 10 · blok listesi güncel</small></h1>
 <canvas id="cv"></canvas><div id="st" class="m"></div><progress id="prg" max="1" value="0" hidden style="width:100%"></progress>
 <div class="row"><button id="vr">Görünümü sıfırla</button><span class="m">1 parmak: döndür · 2 parmak: yakınlaştır + kaydır · masaüstü: sağ tık/Shift = kaydır</span></div>
 <div id="tabs"><button data-t="tb">Bloklar</button><button data-t="tp" class="off">2D Pixel</button><button data-t="ts" class="off">3D Yapı / Model</button><button data-t="tc" class="off">Şekiller</button><button data-t="tw" class="off">Araçlar</button></div>
@@ -263,7 +263,8 @@ pal.forEach((q,i)=>{const n=q.Name,mt=RS[n];if(!mt)return;const pr=q.Properties|
 if(n.includes('stairs')&&mt.startsWith('stair_')){let p=FD[pr.facing];if(pr.half=='top')p=INV[p];sp=[mt,p]}
 else if(n.includes('slab')&&mt.startsWith('slab_'))sp=[mt,pr.type=='top'?20:0];
 else if(n.endsWith('ladder')&&mt.includes('ladder'))sp=[mt,LAD[pr.facing]];
-else if(n.endsWith('chest')&&mt=='chest')sp=[mt,CHF[pr.facing]];
+else if(n.endsWith('chest')&&/chest$/.test(mt))sp=[mt,CHF[pr.facing]||0];
+else if(/^(gate|fence|trapdoor|door|pane|button|chain|chains|icicle|bar|barrel|lightstone_.*_off)(_|:|$)|_(inv|flat)$/.test(mt)&&!/^lightstone/.test(mt))sp=[mt,pr.facing?(FD[pr.facing]||0):0];
 if(sp){const key=sp[0]+'|'+sp[1];let j=spM.get(key);if(j==null){j=spT.length;spT.push(sp);spM.set(key,j)}lut[i+1]=-(j+1)}else lut[i+1]=bid(mt)});
 let skipped=0;if(src.cnt)for(let v=1;v<=pal.length;v++)if(lut[v]===0)skipped+=src.cnt[v]||0;
 /* sınır kutusu */
@@ -461,30 +462,37 @@ const DNAME={oak_planks:'apple',spruce_planks:'pine',birch_planks:'birch',jungle
 const FAMRE=/^(light_blue|light_gray|white|orange|magenta|yellow|lime|pink|gray|cyan|purple|blue|brown|green|red|black)_(wool|concrete|terracotta|stained_glass)$/;
 function direct(s){let c=DNAME[s];if(!c){const m=s.match(FAMRE);if(m){const g=GC[m[1]];c=m[2]=='wool'?'wool:'+g:m[2]=='concrete'?'concrete_'+g:m[2]=='terracotta'?'terracotta_'+g:'glass_'+g}}
 return c&&BL.some(b=>b.n==c&&b.on)?c:null}
-const DM={'minecraft:purpur_block':'amethyst_block','minecraft:purpur_pillar':'concrete_violet','minecraft:end_stone_bricks':'sandstone','minecraft:magenta_stained_glass':'glass_magenta','minecraft:end_rod':'lightstone_gray_off','minecraft:obsidian':'obsidian','minecraft:purpur_stairs':'stair_concrete_concrete_violet','minecraft:purpur_slab':'slab_concrete_concrete_violet','minecraft:ladder':'ladder','minecraft:chest':'chest'};
+const DM={'minecraft:crafting_table':'workbench_birch_wood','minecraft:furnace':'steel_furnace','minecraft:purpur_block':'amethyst_block','minecraft:purpur_pillar':'concrete_violet','minecraft:end_stone_bricks':'sandstone','minecraft:magenta_stained_glass':'glass_magenta','minecraft:end_rod':'lightstone_gray_off','minecraft:obsidian':'obsidian','minecraft:purpur_stairs':'stair_concrete_concrete_violet','minecraft:purpur_slab':'slab_concrete_concrete_violet','minecraft:ladder':'ladder','minecraft:chest':'chest'};
 let MP=Object.assign({},DM,LS.get('wb_map',{})),CNT={},HAVE=false;
 const CW={light_blue:'3ab3da',light_gray:'8e8e86',white:'e9ecec',orange:'f07613',magenta:'bd44b3',yellow:'f8c627',lime:'70b919',pink:'ed8dac',gray:'3e4447',cyan:'158991',purple:'792aac',blue:'35399d',brown:'724728',green:'546d1b',red:'a12722',black:'141519'};
 const CCON={light_blue:'2389c6',light_gray:'7d7d73',white:'cfd5d6',orange:'e06101',magenta:'a9309f',yellow:'f1af15',lime:'5ea918',pink:'d5658f',gray:'36393d',cyan:'157788',purple:'64209c',blue:'2c2e8f',brown:'603c20',green:'495b24',red:'8e2121',black:'080a0f'};
 const CTER={light_blue:'706c8a',light_gray:'876b62',white:'d1b2a1',orange:'a15325',magenta:'95586c',yellow:'ba8523',lime:'677535',pink:'a14e4e',gray:'392923',cyan:'575b5b',purple:'764656',blue:'4a3b5b',brown:'4d3323',green:'4c532a',red:'8f3d2e',black:'251710'};
 const RL=[[/dark_oak/,'422b14'],[/mangrove/,'763633'],[/spruce/,'725430'],[/birch/,'c0af79'],[/jungle/,'a07351'],[/acacia/,'a85a32'],[/cherry/,'e2b2ac'],[/bamboo/,'c1ad51'],[/crimson/,'653046'],[/warped/,'2b6863'],[/oak/,'a2824e'],[/blackstone/,'2a252c'],[/deepslate/,'4d4d52'],[/end_stone/,'dbdba0'],[/purpur/,'a77ba7'],[/red_sand/,'a95821'],[/sand/,'dbcfa3'],[/quartz/,'ece6df'],[/dark_prismarine/,'345c4c'],[/prismarine/,'5b9a8e'],[/sea_lantern/,'cde7e0'],[/glowstone/,'d8a95e'],[/obsidian/,'15101f'],[/bedrock/,'555555'],[/netherrack/,'6f3030'],[/nether_brick/,'2c161b'],[/soul_/,'51402f'],[/magma/,'8b3a12'],[/basalt/,'4a4a4e'],[/tuff/,'6c6d62'],[/calcite/,'e0e0d8'],[/amethyst/,'9b6fc4'],[/mossy/,'6d8052'],[/cobble/,'7f7f7f'],[/stone_brick/,'7a7a7a'],[/andesite/,'888888'],[/diorite/,'bdbdbd'],[/granite/,'9a6b58'],[/stone/,'7d7d7d'],[/brick/,'96534a'],[/mud/,'3d3a40'],[/clay/,'a0a6b4'],[/terracotta/,'985e43'],[/dirt|farmland|path/,'866043'],[/podzol/,'5b4a2a'],[/grass/,'6a9a3c'],[/moss/,'596d2c'],[/leaves/,'3c8a2a'],[/snow/,'f5fafa'],[/blue_ice/,'74a8f5'],[/packed_ice/,'7fa7e0'],[/ice/,'9bc3f0'],[/gravel/,'837f7e'],[/oxidized/,'52a385'],[/copper/,'c26b4a'],[/netherite/,'3a363b'],[/iron/,'dcdcdc'],[/gold/,'f9d23c'],[/diamond/,'6ee7e0'],[/emerald/,'2ecb5e'],[/lapis/,'1f43a6'],[/redstone/,'a81b0c'],[/coal/,'101010'],[/glass/,'cfe8f0'],[/hay/,'c6a31a'],[/sponge/,'c9c94a'],[/pumpkin/,'c97a1a'],[/bone/,'e8e4d0']];
+RL.unshift([/iron_ore/,'a89a8a'],[/copper_ore/,'9a8a7a'],[/gold_ore/,'d8c050'],[/diamond_ore/,'7ad8e0'],[/emerald_ore/,'4ad06a'],[/lapis_ore/,'3a56b0'],[/redstone_ore/,'a83a2a'],[/coal_ore/,'858585'],[/bookshelf/,'a2824e'],[/crafting_table/,'9a6a3a'],[/furnace|smoker|blast_furnace/,'7a7a7a'],[/target/,'d8c8b0'],[/flower_pot/,'9a5a42'],[/lily_pad|vine|sapling|fern/,'3a7a2a'],[/cobweb/,'e8e8e8'],[/poppy/,'c02a2a'],[/dandelion/,'f0d030'],[/honey/,'e0a030'],[/lodestone/,'5a5a62'],[/cherry_leaves/,'f0b4cc'],[/flowering_azalea_leaves/,'7a9a3a'],[/azalea_leaves/,'5a7a2a'],[/dark_oak_leaves/,'2f5a1f'],[/spruce_leaves/,'3f5f3f'],[/birch_leaves/,'7aa050'],[/jungle_leaves/,'3a8a22'],[/acacia_leaves/,'5a8a2a'],[/mangrove_leaves/,'4a7a2a'],[/oak_leaves/,'4a8a30'],[/leaves/,'3c8a2a']);
 function mcColor(n){n=n.replace('minecraft:','');const vm=n.match(/^vox:([0-9a-f]{6})$/);if(vm)return'#'+vm[1];if(n.startsWith('obj:'))return'#808080';
 if(/wool|concrete|terracotta|glazed|stained|shulker/.test(n)){const k=Object.keys(CW).find(c=>n.includes(c));if(k){const T=/concrete/.test(n)?CCON:/terracotta/.test(n)&&!/glazed/.test(n)?CTER:CW;return'#'+T[k]}}
 const r=RL.find(x=>x[0].test(n));return r?'#'+r[1]:null}
 const rgb=h=>{h=String(h).replace('#','');return[0,2,4].map(i=>parseInt(h.substr(i,2),16))};
 function near(h,l){let b=null,bd=1e9;const a=lab(h);l.forEach(e=>{const c=lab(e.c),d=Math.hypot(a[0]-c[0],a[1]-c[1],a[2]-c[2]);if(d<bd){bd=d;b=e}});return b?[b,bd]:null}
-const SKIP=/(fence|gate|door|button|plate|torch|lantern|sign|carpet|banner|_bed$|head|skull|brewing|flower|vine|chain|bars|candle|(^|_)pot|water|lava|^air$|cave_air|barrier|void|wall|_rod|rail|pane)/;
+const SKIPALL=/(^air$|cave_air|void_air|barrier|structure_void|^light$|jigsaw|structure_block|command_block|^water$|^lava$|bubble_column|^fire$|moving_piston|piston_head)/;
+const FAM=[[/fence_gate/,/^gate_/],[/(_fence|^fence)$/,/^fence_/],[/trapdoor/,/^trapdoor/],[/_door$/,/^door_/],[/(glass_pane|(^|_)pane)$/,/^pane_/],[/iron_bars|_bars$/,/^bar_/],[/_wall$/,/_inv$/],[/(button|pressure_plate)/,/^button_/],[/(^|_)chain$/,/^chain/],[/(torch|lantern|candle|end_rod|campfire|^lamp)/,/lightstone/],[/ladder/,/^ladder/],[/chest/,/chest$/],[/barrel/,/^barrel/],[/icicle|pointed_dripstone/,/^icicle/]];
+const famOf=s=>{for(const f of FAM)if(f[0].test(s))return f[1];return null};
+const CAT=[[/leaves|azalea$|vine|lily_pad|fern|grass$|seagrass|kelp|sapling|bush/,/(leaves|needles)/],[/(_log|_wood|_stem|_hyphae)$/,/(_tree$|^stripped_wood|^log_)/],[/glass/,/^glass(_|$)/],[/(^|_)ice$/,/ice/],[/_ore$/,/(stone_with|_ore)/]];
+const tkn=n=>String(n).toLowerCase().replace('minecraft:','').split(/[_:]/).map(w=>w.replace(/^gray$/,'grey').replace(/^cobblestone$/,'cobble').replace(/s$/,'')).filter(w=>w&&!/^(block|inv|flat|off|on|wood|default)$/.test(w));
+function nearN(hx,l,mc){if(!l.length)return null;const a=lab(hx),t=new Set(tkn(mc));let b=null,bd=1e9;for(const e of l){const c=lab(e.c);let d=Math.hypot(a[0]-c[0],a[1]-c[1],a[2]-c[2]),m=0;for(const w of tkn(e.n))if(t.has(w))m++;d-=Math.min(m*12,36);if(e.n==String(mc).replace('minecraft:',''))d-=30;if(d<bd){bd=d;b=e}}return[b,bd]}
+const colorWord=s=>{const k=Object.keys(CW).find(c=>s.includes(c));return k?'#'+CW[k]:null};
 function resolve(n,sel){if(sel=='skip')return null;if(sel&&sel!='auto')return sel;
-const s=n.replace('minecraft:','');
-if(/ladder/.test(s))return BL.some(b=>b.n=='ladder')?'ladder':null;
-if(/chest/.test(s))return BL.some(b=>b.n=='chest')?'chest':null;
-if(SKIP.test(s)||/trapdoor/.test(s))return null;
-const kd=s.includes('stairs')?'stair_':s.includes('slab')?'slab_':null;
+let s=n.replace('minecraft:','');if(SKIPALL.test(s))return null;
+s=s.replace(/_wall_banner$|_banner$|_carpet$|_bed$/,'_wool');
+const act=BL.filter(b=>b.on),full=act.filter(b=>kind(b.n)=='b');
+const kd=s.includes('stairs')?'stair_':s.includes('slab')?'slab_':null,fm=kd?null:famOf(s);
+const hx=mcColor(s)||colorWord(s)||'#8a8a8a';
+if(fm){const r=nearN(hx,act.filter(b=>fm.test(b.n)),s);if(r)return r[0].n}
 if(!kd){const d=direct(s);if(d)return d}
-const hx=mcColor(s);if(!hx)return null;
-const act=BL.filter(b=>b.on),full=near(hx,act.filter(b=>kind(b.n)=='b'));
-if(kd){const sp=near(hx,act.filter(b=>b.n.startsWith(kd)));if(sp&&sp[1]<=30)return sp[0].n;return $('nfull').checked&&full?full[0].n:null}
-return full?full[0].n:null}
-const optList=n=>{const s=n.replace('minecraft:',''),kd=s.includes('stairs')?'stair_':s.includes('slab')?'slab_':'';return BL.filter(b=>kd?b.n.startsWith(kd):kind(b.n)=='b').map(b=>b.n)};
+if(kd){const sp=nearN(hx,act.filter(b=>b.n.startsWith(kd)),s);if(sp&&sp[1]<=45)return sp[0].n;const f=nearN(hx,full,s);return f?f[0].n:null}
+for(const c of CAT)if(c[0].test(s)){const r=nearN(hx,full.filter(b=>c[1].test(b.n)),s);if(r)return r[0].n}
+const f=nearN(hx,full,s);return f?f[0].n:null}
+const optList=n=>{const s=n.replace('minecraft:',''),kd=s.includes('stairs')?'stair_':s.includes('slab')?'slab_':null,fm=kd?null:famOf(s),fu=BL.filter(b=>kind(b.n)=='b').map(b=>b.n);return kd?BL.filter(b=>b.n.startsWith(kd)).map(b=>b.n).concat(fu):fm?BL.filter(b=>fm.test(b.n)).map(b=>b.n).concat(fu):fu};
 const pkLabel=v=>v=='auto'?'Otomatik':v=='skip'?'Atla':v;
 function rnt(){$('nt').innerHTML='<tr><td>Minecraft bloğu</td><td>Adet</td><td>Seçim</td><td>Sonuç</td></tr>'+Object.entries(CNT).sort((a,b)=>b[1]-a[1]).map(([n,c])=>{const v=MP[n]||'auto',h=mcColor(n);
 return`<tr><td><span class="sw" style="background:${h||'transparent'}"></span> ${esc(n.replace('minecraft:',''))}</td><td>${c}</td><td><button class="pk" data-m="${esc(n)}" data-v="${esc(v)}">${esc(pkLabel(v))} ▾</button></td><td data-r="${esc(n)}"></td></tr>`}).join('');upr()}
